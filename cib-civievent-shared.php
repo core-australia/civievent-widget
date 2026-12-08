@@ -183,6 +183,62 @@ function cib_fetch_event_location($event_id)
         return [];
     }
 
+    return cib_civievent_format_location($addr);
+}
+
+/**
+ * APIv4 Event select keys that pull the location address in the same query as the event
+ * (implicit joins through loc_block_id), so a listing needs no per-event lookups.
+ *
+ * @return list<string>
+ */
+function cib_civievent_location_select_fields()
+{
+    return [
+        "loc_block_id.address_id.street_address",
+        "loc_block_id.address_id.supplemental_address_1",
+        "loc_block_id.address_id.city",
+        "loc_block_id.address_id.postal_code",
+        "loc_block_id.address_id.state_province_id.abbreviation",
+        "loc_block_id.address_id.country_id.name",
+    ];
+}
+
+/**
+ * Location data for an event row fetched with cib_civievent_location_select_fields().
+ *
+ * Same result as cib_fetch_event_location() for that event, without extra queries.
+ *
+ * @param array<string,mixed> $event CiviCRM Event API row.
+ * @return array Keys: address, city, state, country, postal, full. Empty array if no location.
+ */
+function cib_civievent_location_from_row(array $event)
+{
+    if (empty($event["is_show_location"]) || empty($event["loc_block_id"])) {
+        return [];
+    }
+    $prefix = "loc_block_id.address_id.";
+    $addr = [];
+    foreach (cib_civievent_location_select_fields() as $key) {
+        $value = $event[$key] ?? null;
+        if ($value !== null && $value !== "") {
+            $addr[substr($key, strlen($prefix))] = $value;
+        }
+    }
+    if ($addr === []) {
+        return [];
+    }
+    return cib_civievent_format_location($addr);
+}
+
+/**
+ * Shape an Address API row into the widget's location array.
+ *
+ * @param array<string,mixed> $addr Address row (street_address, city, ... keys).
+ * @return array Keys: address, city, state, country, postal, full.
+ */
+function cib_civievent_format_location(array $addr)
+{
     $parts = array_filter([
         $addr["street_address"] ?? "",
         $addr["supplemental_address_1"] ?? "",

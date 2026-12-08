@@ -3,7 +3,7 @@
 /*
 Plugin Name: CIB CiviEvent Widget
 Description: CIB CiviEvent Widget plugin displays public CiviCRM events in a widget.
-Version: 5.3.0
+Version: 5.3.1
 Author: Campaign in a Box
 Author URI: https://www.cibapp.net/
 */
@@ -158,6 +158,17 @@ function civievent_widget_shortcode($atts, $content = null)
         $select_fields[] = $image_field;
     }
 
+    $needs_location =
+        $template_source !== "" &&
+        cib_template_needs_location($template_source);
+    if ($needs_location) {
+        // One joined query instead of three lookups per event.
+        $select_fields = array_merge(
+            $select_fields,
+            cib_civievent_location_select_fields(),
+        );
+    }
+
     if (!$upcoming_only && $style === "calendar-month" && $limit < 500) {
         $limit = 500;
     }
@@ -188,9 +199,6 @@ function civievent_widget_shortcode($atts, $content = null)
 
     $title = !empty($atts["title"]) ? $atts["title"] : "";
 
-    $needs_location =
-        $template_source !== "" &&
-        cib_template_needs_location($template_source);
     $event_page = !empty($atts["url"])
         ? $atts["url"]
         : "/civicrm/event/info?reset=1&id=";
@@ -202,7 +210,7 @@ function civievent_widget_shortcode($atts, $content = null)
     $index = 0;
     foreach ($civi_events as $event) {
         $location = $needs_location
-            ? cib_fetch_event_location($event["id"])
+            ? cib_civievent_location_from_row($event)
             : [];
         $events[] = cib_build_event_context(
             $event,
