@@ -1,5 +1,8 @@
 === CiviEvent Widget Changes ===
 
+= 5.3.1 =
+* **Performance:** event locations are fetched in the main event query (APIv4 joins through `loc_block_id`) instead of three lookups per event. A 263-event `style="calendar-month" upcoming_only="0"` page went from 376 ms to 112 ms locally; output is unchanged.
+
 = 5.3.0 =
 * Shortcode attribute **`past_only`**: `past_only="1"` lists only events that started before today, most recent first. Use a second `[civievent_widget]` with it for a standalone "Past events" section beneath an upcoming list -- `upcoming_only="0"` merges past and upcoming into one ascending list and cannot produce a separate section. Takes precedence over `upcoming_only`; ignored for `style="calendar-month"`, where `upcoming_only="0"` is still the way to browse prior months. The default empty message becomes "No past events."
 * **Fix:** Hide register links when the event has ended and no registration end date is set (matches CiviCRM `validRegistrationDate` on Event Info).
